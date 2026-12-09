@@ -1,0 +1,78 @@
+package com.quanticloud.homeshield.data
+
+data class HubConfig(
+    val host: String = "192.168.0.99",
+    val port: Int = 47910,
+    val token: String = "",
+    val deviceId: String = "",
+    val deviceName: String = "",
+    val formFactor: String = "Phone"
+) {
+    val baseUrl: String
+        get() = "http://${host.trim()}:$port"
+}
+
+data class HubOverview(
+    val hubMachine: String = "QC Home Hub",
+    val onlineCount: Int = 0,
+    val totalDevices: Int = 0,
+    val avgHealthScore: Int = 100,
+    val blockedToday: Int = 0,
+    val blockSocialMedia: Boolean = false,
+    val safeWebEnabled: Boolean = true,
+    val routerDnsModeEnabled: Boolean = false,
+    val internetDownMbps: Double = 0.0,
+    val internetUpMbps: Double = 0.0,
+    val internetPingMs: Int = 0,
+    val internetVerdict: String = "",
+    val devices: List<PairedDeviceItem> = emptyList(),
+    val pendingRequests: List<AccessRequestItem> = emptyList()
+)
+
+data class PairedDeviceItem(
+    val id: String,
+    val displayName: String,
+    val edition: String,
+    val deviceProfile: String,
+    val ipAddress: String,
+    val isOnline: Boolean,
+    val healthScore: Int,
+    val connectionType: String,
+    val lanSpeedMbps: Double,
+    val lanUploadSpeedMbps: Double,
+    val lanPingMs: Int,
+    val dataUsedTodayGb: Double,
+    val dataUsedMonthGb: Double,
+    val dnsBlockedToday: Int,
+    val screenTimeBadge: String
+)
+
+data class AccessRequestItem(
+    val deviceId: String,
+    val deviceName: String,
+    val domain: String,
+    val reason: String
+)
+
+data class NetworkBlockGroup(
+    val blockName: String,
+    val total: Int,
+    val online: Int,
+    val devices: List<NetworkHostRow>
+)
+
+data class NetworkHostRow(
+    val ipAddress: String,
+    val macAddress: String,
+    val displayTitle: String,
+    val vendor: String,
+    val isOnline: Boolean,
+    val isManagedAgent: Boolean
+)
+
+data class LanSpeedResult(
+    val downMbps: Double = 0.0,
+    val upMbps: Double = 0.0,
+    val pingMs: Int = 0,
+    val summary: String = "Not tested yet"
+)
