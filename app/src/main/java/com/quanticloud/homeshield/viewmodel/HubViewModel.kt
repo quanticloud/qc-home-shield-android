@@ -42,7 +42,7 @@ data class HubUiState(
     val selectedBlockName: String = "Windows PCs",
     val lanSpeed: LanSpeedResult = LanSpeedResult(),
     val localSpecs: AndroidHardwareSpecs = AndroidHardwareSpecs(),
-    val currentAppVersion: String = "0.9.6",
+    val currentAppVersion: String = "0.9.7",
     val updateAvailableVersion: String? = null,
     val isDownloadingUpdate: Boolean = false,
     val isTestingInternetSpeed: Boolean = false,
@@ -440,10 +440,10 @@ class HubViewModel(app: Application) : AndroidViewModel(app) {
         _uiState.value = _uiState.value.copy(statusMessage = "")
     }
 
-    fun saveDeviceMeta(deviceId: String, friendlyName: String, profile: String) {
+    fun saveDeviceMeta(deviceId: String, friendlyName: String, profile: String, ownerName: String) {
         val cfg = _uiState.value.config
         viewModelScope.launch {
-            api.updateDeviceMeta(cfg, deviceId, friendlyName, profile)
+            api.updateDeviceMeta(cfg, deviceId, friendlyName, profile, ownerName)
                 .onSuccess { msg ->
                     _uiState.value = _uiState.value.copy(statusMessage = msg)
                     refreshAll()

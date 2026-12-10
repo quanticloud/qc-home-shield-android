@@ -55,6 +55,7 @@ class HubApiClient {
                             displayName = d.optString("displayName"),
                             edition = d.optString("edition"),
                             deviceProfile = d.optString("deviceProfile", "Family"),
+                            ownerName = d.optString("ownerName", ""),
                             ipAddress = d.optString("ipAddress"),
                             isOnline = d.optBoolean("isOnline"),
                             healthScore = d.optInt("healthScore", 100),
@@ -80,6 +81,26 @@ class HubApiClient {
                             defenderOk = d.optBoolean("defenderOk", true),
                             firewallOk = d.optBoolean("firewallOk", true),
                             pendingUpdates = d.optInt("pendingUpdates", 0)
+                        )
+                    )
+                }
+            }
+
+
+            val ownersList = mutableListOf<OwnerGroupSummary>()
+            val ownersArr = obj.optJSONArray("owners")
+            if (ownersArr != null) {
+                for (i in 0 until ownersArr.length()) {
+                    val o = ownersArr.getJSONObject(i)
+                    ownersList.add(
+                        OwnerGroupSummary(
+                            ownerName = o.optString("ownerName"),
+                            deviceCount = o.optInt("deviceCount", 0),
+                            onlineCount = o.optInt("onlineCount", 0),
+                            totalDataGb = o.optDouble("totalDataGb", 0.0),
+                            blockedToday = o.optInt("blockedToday", 0),
+                            screenMinutes = o.optInt("screenMinutes", 0),
+                            deviceNames = o.optString("deviceNames")
                         )
                     )
                 }
@@ -115,6 +136,7 @@ class HubApiClient {
                 internetPingMs = speed?.optInt("pingMs", 0) ?: 0,
                 internetVerdict = speed?.optString("verdict", "") ?: "",
                 devices = devicesList,
+                owners = ownersList,
                 pendingRequests = reqList
             )
         }
@@ -185,7 +207,7 @@ class HubApiClient {
                     put("deviceName", cfg.deviceName)
                     put("formFactor", cfg.formFactor)
                     put("osVersion", osVersion)
-                    put("appVersion", "0.9.6")
+                    put("appVersion", "0.9.7")
                     put("ipAddress", localIp)
                     put("deviceProfile", "Family")
                     put("cpuModel", specs.cpuModel)
@@ -218,7 +240,7 @@ class HubApiClient {
                 put("deviceName", cfg.deviceName)
                 put("formFactor", cfg.formFactor)
                 put("osVersion", osVersion)
-                put("appVersion", "0.9.6")
+                put("appVersion", "0.9.7")
                 put("ipAddress", localIp)
                 put("connectionType", connType)
                 put("linkSpeedMbps", linkMbps)
@@ -358,13 +380,14 @@ class HubApiClient {
         }
 
 
-    suspend fun updateDeviceMeta(cfg: HubConfig, deviceId: String, friendlyName: String, profile: String): Result<String> =
+    suspend fun updateDeviceMeta(cfg: HubConfig, deviceId: String, friendlyName: String, profile: String, ownerName: String): Result<String> =
         withContext(Dispatchers.IO) {
             runCatching {
                 val body = JSONObject().apply {
                     put("deviceId", deviceId)
                     put("friendlyName", friendlyName)
                     put("deviceProfile", profile)
+                    put("ownerName", ownerName)
                 }.toString()
                 val resp = postJson("${cfg.baseUrl}/api/v1/android/device/meta", cfg.token, body)
                 JSONObject(resp).optString("message", "Saved.")

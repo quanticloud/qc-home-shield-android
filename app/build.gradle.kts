@@ -11,8 +11,8 @@ android {
         applicationId = "com.quanticloud.homeshield"
         minSdk = 26
         targetSdk = 34
-        versionCode = 6
-        versionName = "0.9.6"
+        versionCode = 7
+        versionName = "0.9.7"
     }
 
     signingConfigs {

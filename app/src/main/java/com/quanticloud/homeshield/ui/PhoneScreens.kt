@@ -359,6 +359,62 @@ private fun OverviewTab(vm: HubViewModel, state: HubUiState) {
             }
         }
 
+
+        if (ov.owners.isNotEmpty()) {
+            item {
+                Text("HOUSEHOLD MEMBERS (${ov.owners.size})", color = QcMuted, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+            }
+            items(ov.owners) { owner ->
+                Surface(
+                    color = QcCard,
+                    shape = QcCorner,
+                    border = BorderStroke(1.dp, QcBorder),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(owner.ownerName, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                            Text(
+                                "${owner.onlineCount}/${owner.deviceCount} online",
+                                color = if (owner.onlineCount > 0) QcGreen else QcMuted,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                        if (owner.deviceNames.isNotBlank()) {
+                            Text(owner.deviceNames, color = QcMuted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                        Text(
+                            "${String.format(java.util.Locale.US, "%.2f", owner.totalDataGb)} GB today · ${owner.screenMinutes}m screen · ${owner.blockedToday} blocked",
+                            color = QcBlue,
+                            fontSize = 11.sp
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                            Button(
+                                onClick = { vm.sendAction("pause_owner_2h", "", owner.ownerName) },
+                                shape = QcCorner,
+                                colors = ButtonDefaults.buttonColors(containerColor = QcOrange, contentColor = Color.White),
+                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                                modifier = Modifier.weight(1f)
+                            ) { Text("Pause Social 2h", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 11.sp, maxLines = 1) }
+
+                            OutlinedButton(
+                                onClick = { vm.sendAction("scan_owner", "", owner.ownerName) },
+                                shape = QcCorner,
+                                border = BorderStroke(1.dp, QcBorder),
+                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                                modifier = Modifier.weight(1f)
+                            ) { Text("Scan All", color = Color.White, fontSize = 11.sp, maxLines = 1) }
+                        }
+                    }
+                }
+            }
+        }
+
         item {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text("PAIRED DEVICES (${ov.devices.size})", color = QcMuted, fontWeight = FontWeight.Bold, fontSize = 11.sp)
@@ -387,7 +443,7 @@ private fun OverviewTab(vm: HubViewModel, state: HubUiState) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(d.displayName, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
                         Text(
-                            "${d.deviceProfile} · ${d.ipAddress} · ${d.connectionType.ifBlank { d.edition }}",
+                            "${if (d.ownerName.isNotBlank()) "${d.ownerName} · " else ""}${d.deviceProfile} · ${d.ipAddress} · ${d.connectionType.ifBlank { d.edition }}",
                             color = QcMuted,
                             fontSize = 11.sp,
                             maxLines = 1,
@@ -422,6 +478,7 @@ private fun OverviewTab(vm: HubViewModel, state: HubUiState) {
 @Composable
 private fun DeviceDetailScreen(vm: HubViewModel, state: HubUiState, d: PairedDeviceItem) {
     var editName by remember(d.id) { mutableStateOf(d.displayName) }
+    var editOwner by remember(d.id) { mutableStateOf(d.ownerName) }
     var editProfile by remember(d.id) { mutableStateOf(d.deviceProfile) }
     var confirmRemove by remember { mutableStateOf(false) }
 
@@ -488,6 +545,15 @@ private fun DeviceDetailScreen(vm: HubViewModel, state: HubUiState, d: PairedDev
                             colors = fieldColors(),
                             modifier = Modifier.fillMaxWidth()
                         )
+                        OutlinedTextField(
+                            value = editOwner,
+                            onValueChange = { editOwner = it },
+                            label = { Text("Owner / Person (e.g. Ettienne, Liam)") },
+                            singleLine = true,
+                            shape = QcCorner,
+                            colors = fieldColors(),
+                            modifier = Modifier.fillMaxWidth()
+                        )
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                             listOf("Parent", "Family", "Kids").forEach { prof ->
                                 val isSel = editProfile.equals(prof, ignoreCase = true)
@@ -505,12 +571,12 @@ private fun DeviceDetailScreen(vm: HubViewModel, state: HubUiState, d: PairedDev
                             }
                         }
                         Button(
-                            onClick = { vm.saveDeviceMeta(d.id, editName, editProfile) },
+                            onClick = { vm.saveDeviceMeta(d.id, editName, editProfile, editOwner) },
                             shape = QcCorner,
                             colors = ButtonDefaults.buttonColors(containerColor = QcGreen, contentColor = Color.White),
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Text("Save Name & Profile", color = Color.White, fontWeight = FontWeight.Bold)
+                            Text("Save Name, Owner & Profile", color = Color.White, fontWeight = FontWeight.Bold)
                         }
                     }
                 }

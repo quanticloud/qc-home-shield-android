@@ -26,6 +26,7 @@ data class HubOverview(
     val internetPingMs: Int = 0,
     val internetVerdict: String = "",
     val devices: List<PairedDeviceItem> = emptyList(),
+    val owners: List<OwnerGroupSummary> = emptyList(),
     val pendingRequests: List<AccessRequestItem> = emptyList()
 )
 
@@ -34,6 +35,7 @@ data class PairedDeviceItem(
     val displayName: String,
     val edition: String,
     val deviceProfile: String,
+    val ownerName: String = "",
     val ipAddress: String,
     val isOnline: Boolean,
     val healthScore: Int,
@@ -59,6 +61,17 @@ data class PairedDeviceItem(
     val defenderOk: Boolean = true,
     val firewallOk: Boolean = true,
     val pendingUpdates: Int = 0
+)
+
+
+data class OwnerGroupSummary(
+    val ownerName: String,
+    val deviceCount: Int,
+    val onlineCount: Int,
+    val totalDataGb: Double,
+    val blockedToday: Int,
+    val screenMinutes: Int,
+    val deviceNames: String
 )
 
 data class AccessRequestItem(
