@@ -88,3 +88,9 @@ data class AndroidHardwareSpecs(
     val totalDiskGb: Double = 0.0,
     val ramPct: Double = 0.0
 )
+
+data class AndroidUpdateInfo(
+    val latestVersion: String = "0.0.0",
+    val available: Boolean = false,
+    val downloadPath: String = "/updates/android-latest.apk"
+)

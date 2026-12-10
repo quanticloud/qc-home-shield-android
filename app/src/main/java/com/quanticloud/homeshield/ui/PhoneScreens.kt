@@ -120,6 +120,32 @@ fun PhoneTabletApp(vm: HubViewModel, state: HubUiState) {
                 }
             }
 
+            if (state.updateAvailableVersion != null) {
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFF2D221B)),
+                    border = BorderStroke(1.dp, QcOrange),
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp)
+                ) {
+                    Row(
+                        Modifier.fillMaxWidth().padding(12.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text("Update Ready: v${state.updateAvailableVersion}", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                            Text("Downloads directly over home Wi-Fi", color = QcMuted, fontSize = 11.sp)
+                        }
+                        Button(
+                            onClick = { vm.downloadAndInstallUpdate() },
+                            enabled = !state.isDownloadingUpdate,
+                            colors = ButtonDefaults.buttonColors(containerColor = QcOrange)
+                        ) {
+                            Text(if (state.isDownloadingUpdate) "Downloading..." else "Install", fontSize = 12.sp)
+                        }
+                    }
+                }
+            }
+
             when (tab) {
                 0 -> OverviewTab(vm, state)
                 1 -> NetworkTab(vm, state)
@@ -393,6 +419,14 @@ private fun SpeedDeviceTab(vm: HubViewModel, state: HubUiState) {
                 Text("Memory: ${state.localSpecs.ramSummary} (${state.localSpecs.ramPct.toInt()}% used)", color = QcMuted, fontSize = 12.sp)
                 Text("Storage: ${state.localSpecs.storageHealthSummary}", color = QcMuted, fontSize = 12.sp)
                 Text("Display: ${state.localSpecs.gpuModel} · ${state.localSpecs.systemUptimeLabel}", color = QcMuted, fontSize = 12.sp)
+                Spacer(Modifier.height(6.dp))
+                OutlinedButton(
+                    onClick = { vm.checkForUpdates(silent = false) },
+                    border = BorderStroke(1.dp, QcBorder),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Check for App Update (v${state.currentAppVersion})", color = Color.White)
+                }
             }
         }
     }

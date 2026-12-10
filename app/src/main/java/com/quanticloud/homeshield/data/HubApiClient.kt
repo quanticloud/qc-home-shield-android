@@ -171,7 +171,7 @@ class HubApiClient {
                     put("deviceName", cfg.deviceName)
                     put("formFactor", cfg.formFactor)
                     put("osVersion", osVersion)
-                    put("appVersion", "0.9.2")
+                    put("appVersion", "0.9.3")
                     put("ipAddress", localIp)
                     put("deviceProfile", "Family")
                     put("cpuModel", specs.cpuModel)
@@ -204,7 +204,7 @@ class HubApiClient {
                 put("deviceName", cfg.deviceName)
                 put("formFactor", cfg.formFactor)
                 put("osVersion", osVersion)
-                put("appVersion", "0.9.2")
+                put("appVersion", "0.9.3")
                 put("ipAddress", localIp)
                 put("connectionType", connType)
                 put("linkSpeedMbps", linkMbps)
@@ -302,6 +302,44 @@ class HubApiClient {
             } catch (_: Exception) {
             } finally {
                 try { conn?.disconnect() } catch (_: Exception) {}
+            }
+        }
+
+
+    suspend fun checkAndroidUpdate(cfg: HubConfig): Result<AndroidUpdateInfo> = withContext(Dispatchers.IO) {
+        runCatching {
+            val json = getJson("${cfg.baseUrl}/api/v1/android/update-info", cfg.token)
+            val obj = JSONObject(json)
+            AndroidUpdateInfo(
+                latestVersion = obj.optString("latestVersion", "0.0.0"),
+                available = obj.optBoolean("available", false),
+                downloadPath = obj.optString("downloadPath", "/updates/android-latest.apk")
+            )
+        }
+    }
+
+    suspend fun downloadApkUpdate(cfg: HubConfig, downloadPath: String, destFile: java.io.File): Result<java.io.File> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                destFile.parentFile?.mkdirs()
+                val conn = (URL("${cfg.baseUrl}$downloadPath").openConnection() as HttpURLConnection).apply {
+                    requestMethod = "GET"
+                    connectTimeout = 8000
+                    readTimeout = 60000
+                    setRequestProperty("X-QC-Pairing-Token", cfg.token)
+                }
+                try {
+                    val code = conn.responseCode
+                    if (code !in 200..299) throw IllegalStateException("HTTP $code")
+                    conn.inputStream.use { inp ->
+                        destFile.outputStream().use { out ->
+                            inp.copyTo(out)
+                        }
+                    }
+                    destFile
+                } finally {
+                    conn.disconnect()
+                }
             }
         }
 

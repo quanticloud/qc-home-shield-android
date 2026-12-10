@@ -12,7 +12,10 @@ import android.os.BatteryManager
 import android.os.Build
 import android.os.Environment
 import android.os.StatFs
+import android.net.Uri
 import android.os.SystemClock
+import androidx.core.content.FileProvider
+import java.io.File
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.quanticloud.homeshield.data.*
@@ -38,7 +41,10 @@ data class HubUiState(
     val networkBlocks: List<NetworkBlockGroup> = emptyList(),
     val selectedBlockName: String = "Windows PCs",
     val lanSpeed: LanSpeedResult = LanSpeedResult(),
-    val localSpecs: AndroidHardwareSpecs = AndroidHardwareSpecs()
+    val localSpecs: AndroidHardwareSpecs = AndroidHardwareSpecs(),
+    val currentAppVersion: String = "0.9.3",
+    val updateAvailableVersion: String? = null,
+    val isDownloadingUpdate: Boolean = false
 )
 
 class HubViewModel(app: Application) : AndroidViewModel(app) {
@@ -149,6 +155,7 @@ class HubViewModel(app: Application) : AndroidViewModel(app) {
                     selectedBlockName = sel,
                     statusMessage = "Connected to ${ov.hubMachine}"
                 )
+                checkForUpdates(silent = true)
             }.onFailure { err ->
                 _uiState.value = _uiState.value.copy(
                     isConnected = false,
@@ -343,5 +350,75 @@ class HubViewModel(app: Application) : AndroidViewModel(app) {
             totalDiskGb = totalGb,
             ramPct = ramPct
         )
+    }
+
+    fun checkForUpdates(silent: Boolean = false) {
+        val cfg = _uiState.value.config
+        if (cfg.host.isBlank() || cfg.token.isBlank()) return
+        viewModelScope.launch {
+            api.checkAndroidUpdate(cfg)
+                .onSuccess { info ->
+                    if (info.available && isNewerVersion(info.latestVersion, _uiState.value.currentAppVersion)) {
+                        _uiState.value = _uiState.value.copy(
+                            updateAvailableVersion = info.latestVersion,
+                            statusMessage = "Update v${info.latestVersion} is ready on your Hub!"
+                        )
+                    } else {
+                        _uiState.value = _uiState.value.copy(updateAvailableVersion = null)
+                        if (!silent) {
+                            _uiState.value = _uiState.value.copy(statusMessage = "You're on the latest version (v${_uiState.value.currentAppVersion}).")
+                        }
+                    }
+                }
+                .onFailure { err ->
+                    if (!silent) _uiState.value = _uiState.value.copy(statusMessage = "Update check failed: ${err.message}")
+                }
+        }
+    }
+
+    fun downloadAndInstallUpdate() {
+        val cfg = _uiState.value.config
+        if (_uiState.value.isDownloadingUpdate) return
+        viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(
+                isDownloadingUpdate = true,
+                statusMessage = "Downloading update over Wi-Fi from Hub..."
+            )
+            val app = getApplication<Application>()
+            val dest = File(File(app.cacheDir, "updates"), "qc-home-shield-update.apk")
+            api.downloadApkUpdate(cfg, "/updates/android-latest.apk", dest)
+                .onSuccess { file ->
+                    _uiState.value = _uiState.value.copy(
+                        isDownloadingUpdate = false,
+                        statusMessage = "Opening Android installer..."
+                    )
+                    val uri: Uri = FileProvider.getUriForFile(app, "${app.packageName}.fileprovider", file)
+                    val intent = Intent(Intent.ACTION_VIEW).apply {
+                        setDataAndType(uri, "application/vnd.android.package-archive")
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    }
+                    app.startActivity(intent)
+                }
+                .onFailure { err ->
+                    _uiState.value = _uiState.value.copy(
+                        isDownloadingUpdate = false,
+                        statusMessage = "Update download failed: ${err.message}"
+                    )
+                }
+        }
+    }
+
+    private fun isNewerVersion(remote: String, current: String): Boolean {
+        val rParts = remote.split(".").map { it.toIntOrNull() ?: 0 }
+        val cParts = current.split(".").map { it.toIntOrNull() ?: 0 }
+        val max = maxOf(rParts.size, cParts.size)
+        for (i in 0 until max) {
+            val r = rParts.getOrElse(i) { 0 }
+            val c = cParts.getOrElse(i) { 0 }
+            if (r > c) return true
+            if (r < c) return false
+        }
+        return false
     }
 }

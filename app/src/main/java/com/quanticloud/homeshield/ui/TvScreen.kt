@@ -124,6 +124,14 @@ fun TvDashboardApp(vm: HubViewModel, state: HubUiState) {
                 onClick = { vm.sendAction("resume_social") },
                 colors = ButtonDefaults.buttonColors(containerColor = QcCard)
             ) { Text("Resume Social", color = Color.White) }
+
+            if (state.updateAvailableVersion != null) {
+                Button(
+                    onClick = { vm.downloadAndInstallUpdate() },
+                    enabled = !state.isDownloadingUpdate,
+                    colors = ButtonDefaults.buttonColors(containerColor = QcOrange)
+                ) { Text(if (state.isDownloadingUpdate) "Downloading..." else "Install v${state.updateAvailableVersion}") }
+            }
         }
 
         Text("Home Network Groups", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 18.sp)
