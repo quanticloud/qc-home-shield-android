@@ -5,7 +5,14 @@ import android.content.Context
 import android.content.res.Configuration
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
+import android.app.ActivityManager
+import android.content.Intent
+import android.content.IntentFilter
+import android.os.BatteryManager
 import android.os.Build
+import android.os.Environment
+import android.os.StatFs
+import android.os.SystemClock
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.quanticloud.homeshield.data.*
@@ -30,7 +37,8 @@ data class HubUiState(
     val overview: HubOverview = HubOverview(),
     val networkBlocks: List<NetworkBlockGroup> = emptyList(),
     val selectedBlockName: String = "Windows PCs",
-    val lanSpeed: LanSpeedResult = LanSpeedResult()
+    val lanSpeed: LanSpeedResult = LanSpeedResult(),
+    val localSpecs: AndroidHardwareSpecs = AndroidHardwareSpecs()
 )
 
 class HubViewModel(app: Application) : AndroidViewModel(app) {
@@ -46,6 +54,7 @@ class HubViewModel(app: Application) : AndroidViewModel(app) {
     private var sseJob: Job? = null
 
     init {
+        _uiState.value = _uiState.value.copy(localSpecs = collectAndroidSpecs())
         if (_uiState.value.config.token.isNotBlank()) {
             refreshAll()
             startSseLoop()
@@ -177,9 +186,11 @@ class HubViewModel(app: Application) : AndroidViewModel(app) {
             val localIp = getLocalIpAddress()
             val (connType, linkMbps) = getNetworkSummary()
 
-            api.registerDevice(cfg, osVer, localIp)
+            val specs = collectAndroidSpecs()
+            _uiState.value = _uiState.value.copy(localSpecs = specs)
+            api.registerDevice(cfg, osVer, localIp, specs)
                 .onSuccess {
-                    api.sendHeartbeat(cfg, osVer, localIp, connType, linkMbps)
+                    api.sendHeartbeat(cfg, osVer, localIp, connType, linkMbps, specs)
                     _uiState.value = _uiState.value.copy(
                         isLoading = false,
                         statusMessage = "Registered '${cfg.deviceName}' (${cfg.formFactor}) with Hub!"
@@ -255,5 +266,82 @@ class HubViewModel(app: Application) : AndroidViewModel(app) {
             val kbps = caps.linkDownstreamBandwidthKbps
             type to (kbps / 1000)
         } catch (_: Exception) { "Wi-Fi" to 0 }
+    }
+
+    private fun collectAndroidSpecs(): AndroidHardwareSpecs {
+        val app = getApplication<Application>()
+        val cores = Runtime.getRuntime().availableProcessors()
+        val soc = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            Build.SOC_MODEL.takeIf { it.isNotBlank() && it != "unknown" } ?: Build.HARDWARE
+        } else {
+            Build.HARDWARE
+        }
+        val cpuModel = "$soc ($cores cores · ${Build.SUPPORTED_ABIS.firstOrNull() ?: "arm64"})"
+
+        var ramSummary = ""
+        var ramPct = 0.0
+        try {
+            val am = app.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+            val mi = ActivityManager.MemoryInfo()
+            am.getMemoryInfo(mi)
+            val totalGb = mi.totalMem / 1_073_741_824.0
+            val usedGb = (mi.totalMem - mi.availMem) / 1_073_741_824.0
+            ramPct = kotlin.math.round((usedGb / totalGb.coerceAtLeast(0.1)) * 100.0)
+            ramSummary = String.format(java.util.Locale.US, "%.1f GB RAM", totalGb)
+        } catch (_: Exception) {}
+
+        var freeGb = 0.0
+        var totalGb = 0.0
+        try {
+            val stat = StatFs(Environment.getDataDirectory().path)
+            totalGb = kotlin.math.round((stat.totalBytes / 1_073_741_824.0) * 10.0) / 10.0
+            freeGb = kotlin.math.round((stat.availableBytes / 1_073_741_824.0) * 10.0) / 10.0
+        } catch (_: Exception) {}
+
+        var batteryNote = ""
+        try {
+            val bat = app.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+            if (bat != null) {
+                val level = bat.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
+                val scale = bat.getIntExtra(BatteryManager.EXTRA_SCALE, 100).coerceAtLeast(1)
+                val temp = bat.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 0) / 10.0
+                if (level >= 0) {
+                    val pct = (level * 100) / scale
+                    batteryNote = if (temp > 5) {
+                        String.format(java.util.Locale.US, " · Battery %d%% (%.0f°C)", pct, temp)
+                    } else {
+                        " · Battery $pct%"
+                    }
+                }
+            }
+        } catch (_: Exception) {}
+
+        val storageSummary = String.format(java.util.Locale.US, "%.1f / %.1f GB free%s", freeGb, totalGb, batteryNote)
+        val dm = app.resources.displayMetrics
+        val gpuDisplay = "${dm.widthPixels}x${dm.heightPixels} (${if (isTvDevice) "Android TV" else "Mobile"} Display)"
+        val mfg = Build.MANUFACTURER.replaceFirstChar { it.uppercase() }
+        val boardModel = "$mfg ${Build.MODEL}".trim()
+
+        val upSec = SystemClock.elapsedRealtime() / 1000L
+        val days = upSec / 86400
+        val hrs = (upSec % 86400) / 3600
+        val mins = (upSec % 3600) / 60
+        val uptimeLabel = when {
+            days > 0 -> "Up ${days}d ${hrs}h"
+            hrs > 0 -> "Up ${hrs}h ${mins}m"
+            else -> "Up ${mins}m"
+        }
+
+        return AndroidHardwareSpecs(
+            cpuModel = cpuModel,
+            ramSummary = ramSummary,
+            motherboardModel = boardModel,
+            gpuModel = gpuDisplay,
+            storageHealthSummary = storageSummary,
+            systemUptimeLabel = uptimeLabel,
+            freeDiskGb = freeGb,
+            totalDiskGb = totalGb,
+            ramPct = ramPct
+        )
     }
 }

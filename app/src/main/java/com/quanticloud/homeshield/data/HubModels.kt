@@ -76,3 +76,15 @@ data class LanSpeedResult(
     val pingMs: Int = 0,
     val summary: String = "Not tested yet"
 )
+
+data class AndroidHardwareSpecs(
+    val cpuModel: String = "",
+    val ramSummary: String = "",
+    val motherboardModel: String = "",
+    val gpuModel: String = "",
+    val storageHealthSummary: String = "",
+    val systemUptimeLabel: String = "",
+    val freeDiskGb: Double = 0.0,
+    val totalDiskGb: Double = 0.0,
+    val ramPct: Double = 0.0
+)

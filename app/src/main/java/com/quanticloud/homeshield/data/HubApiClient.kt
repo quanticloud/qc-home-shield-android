@@ -163,7 +163,7 @@ class HubApiClient {
         }
     }
 
-    suspend fun registerDevice(cfg: HubConfig, osVersion: String, localIp: String): Result<String> =
+    suspend fun registerDevice(cfg: HubConfig, osVersion: String, localIp: String, specs: AndroidHardwareSpecs): Result<String> =
         withContext(Dispatchers.IO) {
             runCatching {
                 val body = JSONObject().apply {
@@ -171,9 +171,18 @@ class HubApiClient {
                     put("deviceName", cfg.deviceName)
                     put("formFactor", cfg.formFactor)
                     put("osVersion", osVersion)
-                    put("appVersion", "0.9.1")
+                    put("appVersion", "0.9.2")
                     put("ipAddress", localIp)
                     put("deviceProfile", "Family")
+                    put("cpuModel", specs.cpuModel)
+                    put("ramSummary", specs.ramSummary)
+                    put("motherboardModel", specs.motherboardModel)
+                    put("gpuModel", specs.gpuModel)
+                    put("storageHealthSummary", specs.storageHealthSummary)
+                    put("systemUptimeLabel", specs.systemUptimeLabel)
+                    put("freeDiskGb", specs.freeDiskGb)
+                    put("totalDiskGb", specs.totalDiskGb)
+                    put("ramPct", specs.ramPct)
                 }.toString()
                 val resp = postJson("${cfg.baseUrl}/api/v1/android/register", cfg.token, body)
                 val obj = JSONObject(resp)
@@ -186,7 +195,8 @@ class HubApiClient {
         osVersion: String,
         localIp: String,
         connType: String,
-        linkMbps: Int
+        linkMbps: Int,
+        specs: AndroidHardwareSpecs
     ): Result<Boolean> = withContext(Dispatchers.IO) {
         runCatching {
             val body = JSONObject().apply {
@@ -194,12 +204,21 @@ class HubApiClient {
                 put("deviceName", cfg.deviceName)
                 put("formFactor", cfg.formFactor)
                 put("osVersion", osVersion)
-                put("appVersion", "0.9.1")
+                put("appVersion", "0.9.2")
                 put("ipAddress", localIp)
                 put("connectionType", connType)
                 put("linkSpeedMbps", linkMbps)
                 put("wifiSignalPct", 0)
                 put("safeDnsActive", false)
+                put("cpuModel", specs.cpuModel)
+                put("ramSummary", specs.ramSummary)
+                put("motherboardModel", specs.motherboardModel)
+                put("gpuModel", specs.gpuModel)
+                put("storageHealthSummary", specs.storageHealthSummary)
+                put("systemUptimeLabel", specs.systemUptimeLabel)
+                put("freeDiskGb", specs.freeDiskGb)
+                put("totalDiskGb", specs.totalDiskGb)
+                put("ramPct", specs.ramPct)
             }.toString()
             val resp = postJson("${cfg.baseUrl}/api/v1/android/heartbeat", cfg.token, body)
             JSONObject(resp).optBoolean("accepted", false)

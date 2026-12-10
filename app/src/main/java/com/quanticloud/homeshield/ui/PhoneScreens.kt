@@ -380,6 +380,21 @@ private fun SpeedDeviceTab(vm: HubViewModel, state: HubUiState) {
                 }
             }
         }
+
+        Card(
+            colors = CardDefaults.cardColors(containerColor = QcCard),
+            border = BorderStroke(1.dp, QcBorder),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("This Device Hardware Specs", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                Text("Device: ${state.localSpecs.motherboardModel}", color = QcMuted, fontSize = 12.sp)
+                Text("Chip: ${state.localSpecs.cpuModel}", color = QcMuted, fontSize = 12.sp)
+                Text("Memory: ${state.localSpecs.ramSummary} (${state.localSpecs.ramPct.toInt()}% used)", color = QcMuted, fontSize = 12.sp)
+                Text("Storage: ${state.localSpecs.storageHealthSummary}", color = QcMuted, fontSize = 12.sp)
+                Text("Display: ${state.localSpecs.gpuModel} · ${state.localSpecs.systemUptimeLabel}", color = QcMuted, fontSize = 12.sp)
+            }
+        }
     }
 }
 
