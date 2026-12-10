@@ -115,37 +115,20 @@ fun PhoneTabletApp(vm: HubViewModel, state: HubUiState) {
             }
         },
         bottomBar = {
-            Column {
-                HorizontalDivider(color = QcBorder, thickness = 1.dp)
-                NavigationBar(containerColor = QcCard, tonalElevation = 0.dp) {
-                    NavigationBarItem(
-                        selected = tab == 0,
-                        onClick = { tab = 0 },
-                        icon = { Icon(Icons.Filled.Home, contentDescription = "Overview", modifier = Modifier.size(20.dp)) },
-                        label = { Text("Overview", fontSize = 11.sp) },
-                        colors = navColors()
-                    )
-                    NavigationBarItem(
-                        selected = tab == 1,
-                        onClick = { tab = 1 },
-                        icon = { Icon(Icons.Filled.Router, contentDescription = "Network", modifier = Modifier.size(20.dp)) },
-                        label = { Text("Network", fontSize = 11.sp) },
-                        colors = navColors()
-                    )
-                    NavigationBarItem(
-                        selected = tab == 2,
-                        onClick = { tab = 2 },
-                        icon = { Icon(Icons.Filled.Speed, contentDescription = "Speed", modifier = Modifier.size(20.dp)) },
-                        label = { Text("Speed", fontSize = 11.sp) },
-                        colors = navColors()
-                    )
-                    NavigationBarItem(
-                        selected = tab == 3,
-                        onClick = { tab = 3 },
-                        icon = { Icon(Icons.Filled.Settings, contentDescription = "Connect", modifier = Modifier.size(20.dp)) },
-                        label = { Text("Connect", fontSize = 11.sp) },
-                        colors = navColors()
-                    )
+            Surface(color = QcCard) {
+                Column(Modifier.navigationBarsPadding()) {
+                    HorizontalDivider(color = QcBorder, thickness = 1.dp)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(50.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        SlimNavTab("Overview", Icons.Filled.Home, tab == 0, { tab = 0 }, Modifier.weight(1f))
+                        SlimNavTab("Network", Icons.Filled.Router, tab == 1, { tab = 1 }, Modifier.weight(1f))
+                        SlimNavTab("Speed", Icons.Filled.Speed, tab == 2, { tab = 2 }, Modifier.weight(1f))
+                        SlimNavTab("Connect", Icons.Filled.Settings, tab == 3, { tab = 3 }, Modifier.weight(1f))
+                    }
                 }
             }
         }
@@ -221,13 +204,44 @@ fun PhoneTabletApp(vm: HubViewModel, state: HubUiState) {
 }
 
 @Composable
-private fun navColors() = NavigationBarItemDefaults.colors(
-    selectedIconColor = QcOrange,
-    selectedTextColor = QcOrange,
-    unselectedIconColor = QcMuted,
-    unselectedTextColor = QcMuted,
-    indicatorColor = Color(0xFF281D15)
-)
+private fun SlimNavTab(
+    label: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier
+) {
+    Column(
+        modifier = modifier
+            .fillMaxHeight()
+            .clickable(onClick = onClick),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Top
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(2.dp)
+                .background(if (selected) QcOrange else Color.Transparent)
+        )
+        Spacer(Modifier.weight(1f))
+        Icon(
+            imageVector = icon,
+            contentDescription = label,
+            tint = if (selected) QcOrange else QcMuted,
+            modifier = Modifier.size(18.dp)
+        )
+        Spacer(Modifier.height(2.dp))
+        Text(
+            text = label,
+            color = if (selected) QcOrange else QcMuted,
+            fontSize = 10.sp,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+            maxLines = 1
+        )
+        Spacer(Modifier.weight(1f))
+    }
+}
 
 @Composable
 private fun OverviewTab(vm: HubViewModel, state: HubUiState) {
@@ -348,7 +362,7 @@ private fun OverviewTab(vm: HubViewModel, state: HubUiState) {
         item {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text("PAIRED DEVICES (${ov.devices.size})", color = QcMuted, fontWeight = FontWeight.Bold, fontSize = 11.sp)
-                Text("Tap device for specs & actions", color = QcBlue, fontSize = 11.sp)
+                Text("Tap for specs", color = QcBlue, fontSize = 11.sp)
             }
         }
         items(ov.devices) { d ->
@@ -632,7 +646,7 @@ private fun NetworkTab(vm: HubViewModel, state: HubUiState) {
         OutlinedTextField(
             value = state.networkSearchQuery,
             onValueChange = { vm.setNetworkSearch(it) },
-            placeholder = { Text("Search devices by name, IP, or vendor...", color = QcMuted, fontSize = 12.sp) },
+            placeholder = { Text("Search name, IP, or vendor...", color = QcMuted, fontSize = 12.sp, maxLines = 1) },
             leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null, tint = QcMuted, modifier = Modifier.size(18.dp)) },
             singleLine = true,
             shape = QcCorner,

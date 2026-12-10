@@ -42,7 +42,7 @@ data class HubUiState(
     val selectedBlockName: String = "Windows PCs",
     val lanSpeed: LanSpeedResult = LanSpeedResult(),
     val localSpecs: AndroidHardwareSpecs = AndroidHardwareSpecs(),
-    val currentAppVersion: String = "0.9.4",
+    val currentAppVersion: String = "0.9.5",
     val updateAvailableVersion: String? = null,
     val isDownloadingUpdate: Boolean = false,
     val isTestingInternetSpeed: Boolean = false,
@@ -61,12 +61,14 @@ class HubViewModel(app: Application) : AndroidViewModel(app) {
     val uiState: StateFlow<HubUiState> = _uiState.asStateFlow()
 
     private var sseJob: Job? = null
+    private var heartbeatJob: Job? = null
 
     init {
         _uiState.value = _uiState.value.copy(localSpecs = collectAndroidSpecs())
         if (_uiState.value.config.token.isNotBlank()) {
             refreshAll()
             startSseLoop()
+            startHeartbeatLoop()
         }
     }
 
@@ -109,6 +111,7 @@ class HubViewModel(app: Application) : AndroidViewModel(app) {
         _uiState.value = _uiState.value.copy(config = updated)
         refreshAll()
         startSseLoop()
+        startHeartbeatLoop()
     }
 
     fun discoverHub() {
@@ -492,6 +495,27 @@ class HubViewModel(app: Application) : AndroidViewModel(app) {
                 .onFailure { err ->
                     _uiState.value = _uiState.value.copy(isTestingInternetSpeed = false, statusMessage = "Fibre test failed: ${err.message}")
                 }
+        }
+    }
+
+    private fun startHeartbeatLoop() {
+        heartbeatJob?.cancel()
+        val cfg = _uiState.value.config
+        if (cfg.host.isBlank() || cfg.token.isBlank()) return
+        heartbeatJob = viewModelScope.launch {
+            while (isActive) {
+                try {
+                    val cur = _uiState.value.config
+                    val osVer = "${if (isTvDevice) "Android TV" else "Android"} ${Build.VERSION.RELEASE}"
+                    val localIp = getLocalIpAddress()
+                    val (connType, linkMbps) = getNetworkSummary()
+                    val specs = collectAndroidSpecs()
+                    _uiState.value = _uiState.value.copy(localSpecs = specs)
+                    api.registerDevice(cur, osVer, localIp, specs)
+                    api.sendHeartbeat(cur, osVer, localIp, connType, linkMbps, specs)
+                } catch (_: Exception) {}
+                delay(60_000)
+            }
         }
     }
 }
