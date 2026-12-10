@@ -6,6 +6,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.ui.graphics.Color
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -25,8 +26,10 @@ class MainActivity : ComponentActivity() {
             MaterialTheme(
                 colorScheme = darkColorScheme(
                     primary = QcOrange,
+                    onPrimary = Color.White,
                     background = QcBg,
-                    surface = QcCard
+                    surface = QcCard,
+                    onSurface = Color.White
                 )
             ) {
                 val vm: HubViewModel = viewModel()

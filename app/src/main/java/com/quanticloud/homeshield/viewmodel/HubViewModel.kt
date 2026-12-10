@@ -36,15 +36,18 @@ data class HubUiState(
     val isSseLive: Boolean = false,
     val isLoading: Boolean = false,
     val isTestingSpeed: Boolean = false,
-    val statusMessage: String = "Enter your Hub IP and PIN to connect.",
+    val statusMessage: String = "",
     val overview: HubOverview = HubOverview(),
     val networkBlocks: List<NetworkBlockGroup> = emptyList(),
     val selectedBlockName: String = "Windows PCs",
     val lanSpeed: LanSpeedResult = LanSpeedResult(),
     val localSpecs: AndroidHardwareSpecs = AndroidHardwareSpecs(),
-    val currentAppVersion: String = "0.9.3",
+    val currentAppVersion: String = "0.9.4",
     val updateAvailableVersion: String? = null,
-    val isDownloadingUpdate: Boolean = false
+    val isDownloadingUpdate: Boolean = false,
+    val isTestingInternetSpeed: Boolean = false,
+    val selectedDeviceId: String? = null,
+    val networkSearchQuery: String = ""
 )
 
 class HubViewModel(app: Application) : AndroidViewModel(app) {
@@ -153,7 +156,7 @@ class HubViewModel(app: Application) : AndroidViewModel(app) {
                     overview = ov,
                     networkBlocks = blocks,
                     selectedBlockName = sel,
-                    statusMessage = "Connected to ${ov.hubMachine}"
+                    statusMessage = ""
                 )
                 checkForUpdates(silent = true)
             }.onFailure { err ->
@@ -420,5 +423,75 @@ class HubViewModel(app: Application) : AndroidViewModel(app) {
             if (r < c) return false
         }
         return false
+    }
+
+    fun openDeviceDetail(deviceId: String?) {
+        _uiState.value = _uiState.value.copy(selectedDeviceId = deviceId)
+    }
+
+    fun setNetworkSearch(query: String) {
+        _uiState.value = _uiState.value.copy(networkSearchQuery = query)
+    }
+
+    fun clearStatusMessage() {
+        _uiState.value = _uiState.value.copy(statusMessage = "")
+    }
+
+    fun saveDeviceMeta(deviceId: String, friendlyName: String, profile: String) {
+        val cfg = _uiState.value.config
+        viewModelScope.launch {
+            api.updateDeviceMeta(cfg, deviceId, friendlyName, profile)
+                .onSuccess { msg ->
+                    _uiState.value = _uiState.value.copy(statusMessage = msg)
+                    refreshAll()
+                }
+                .onFailure { err ->
+                    _uiState.value = _uiState.value.copy(statusMessage = "Save failed: ${err.message}")
+                }
+        }
+    }
+
+    fun deleteDevice(deviceId: String) {
+        val cfg = _uiState.value.config
+        viewModelScope.launch {
+            api.deleteDevice(cfg, deviceId)
+                .onSuccess { msg ->
+                    _uiState.value = _uiState.value.copy(selectedDeviceId = null, statusMessage = msg)
+                    refreshAll()
+                }
+                .onFailure { err ->
+                    _uiState.value = _uiState.value.copy(statusMessage = "Remove failed: ${err.message}")
+                }
+        }
+    }
+
+    fun moveNetworkDevice(macAddress: String, targetBlock: String) {
+        val cfg = _uiState.value.config
+        viewModelScope.launch {
+            api.moveNetworkDevice(cfg, macAddress, targetBlock)
+                .onSuccess { msg ->
+                    _uiState.value = _uiState.value.copy(statusMessage = msg)
+                    refreshAll()
+                }
+                .onFailure { err ->
+                    _uiState.value = _uiState.value.copy(statusMessage = "Move failed: ${err.message}")
+                }
+        }
+    }
+
+    fun runHubInternetSpeedTest() {
+        val cfg = _uiState.value.config
+        if (_uiState.value.isTestingInternetSpeed) return
+        viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(isTestingInternetSpeed = true, statusMessage = "Testing fibre speed on Hub...")
+            api.runHubInternetSpeedTest(cfg)
+                .onSuccess { verdict ->
+                    _uiState.value = _uiState.value.copy(isTestingInternetSpeed = false, statusMessage = verdict)
+                    refreshAll()
+                }
+                .onFailure { err ->
+                    _uiState.value = _uiState.value.copy(isTestingInternetSpeed = false, statusMessage = "Fibre test failed: ${err.message}")
+                }
+        }
     }
 }

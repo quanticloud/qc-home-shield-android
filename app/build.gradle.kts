@@ -11,8 +11,8 @@ android {
         applicationId = "com.quanticloud.homeshield"
         minSdk = 26
         targetSdk = 34
-        versionCode = 3
-        versionName = "0.9.3"
+        versionCode = 4
+        versionName = "0.9.4"
     }
 
     buildTypes {

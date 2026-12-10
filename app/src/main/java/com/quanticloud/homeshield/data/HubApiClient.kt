@@ -65,7 +65,21 @@ class HubApiClient {
                             dataUsedTodayGb = d.optDouble("dataUsedTodayGb", 0.0),
                             dataUsedMonthGb = d.optDouble("dataUsedMonthGb", 0.0),
                             dnsBlockedToday = d.optInt("dnsBlockedToday", 0),
-                            screenTimeBadge = d.optString("screenTimeBadge")
+                            screenTimeBadge = d.optString("screenTimeBadge"),
+                            role = d.optString("role", "Agent"),
+                            osVersion = d.optString("osVersion"),
+                            cpuModel = d.optString("cpuModel"),
+                            ramSummary = d.optString("ramSummary"),
+                            motherboardModel = d.optString("motherboardModel"),
+                            gpuModel = d.optString("gpuModel"),
+                            storageHealthSummary = d.optString("storageHealthSummary"),
+                            systemUptimeLabel = d.optString("systemUptimeLabel"),
+                            freeDiskGb = d.optDouble("freeDiskGb", 0.0),
+                            totalDiskGb = d.optDouble("totalDiskGb", 0.0),
+                            ramPct = d.optDouble("ramPct", 0.0),
+                            defenderOk = d.optBoolean("defenderOk", true),
+                            firewallOk = d.optBoolean("firewallOk", true),
+                            pendingUpdates = d.optInt("pendingUpdates", 0)
                         )
                     )
                 }
@@ -171,7 +185,7 @@ class HubApiClient {
                     put("deviceName", cfg.deviceName)
                     put("formFactor", cfg.formFactor)
                     put("osVersion", osVersion)
-                    put("appVersion", "0.9.3")
+                    put("appVersion", "0.9.4")
                     put("ipAddress", localIp)
                     put("deviceProfile", "Family")
                     put("cpuModel", specs.cpuModel)
@@ -204,7 +218,7 @@ class HubApiClient {
                 put("deviceName", cfg.deviceName)
                 put("formFactor", cfg.formFactor)
                 put("osVersion", osVersion)
-                put("appVersion", "0.9.3")
+                put("appVersion", "0.9.4")
                 put("ipAddress", localIp)
                 put("connectionType", connType)
                 put("linkSpeedMbps", linkMbps)
@@ -340,6 +354,49 @@ class HubApiClient {
                 } finally {
                     conn.disconnect()
                 }
+            }
+        }
+
+
+    suspend fun updateDeviceMeta(cfg: HubConfig, deviceId: String, friendlyName: String, profile: String): Result<String> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val body = JSONObject().apply {
+                    put("deviceId", deviceId)
+                    put("friendlyName", friendlyName)
+                    put("deviceProfile", profile)
+                }.toString()
+                val resp = postJson("${cfg.baseUrl}/api/v1/android/device/meta", cfg.token, body)
+                JSONObject(resp).optString("message", "Saved.")
+            }
+        }
+
+    suspend fun deleteDevice(cfg: HubConfig, deviceId: String): Result<String> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val body = JSONObject().apply { put("deviceId", deviceId) }.toString()
+                val resp = postJson("${cfg.baseUrl}/api/v1/android/device/delete", cfg.token, body)
+                JSONObject(resp).optString("message", "Removed.")
+            }
+        }
+
+    suspend fun moveNetworkDevice(cfg: HubConfig, macAddress: String, targetBlock: String): Result<String> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val body = JSONObject().apply {
+                    put("macAddress", macAddress)
+                    put("targetBlock", targetBlock)
+                }.toString()
+                val resp = postJson("${cfg.baseUrl}/api/v1/android/network/move", cfg.token, body)
+                JSONObject(resp).optString("message", "Moved.")
+            }
+        }
+
+    suspend fun runHubInternetSpeedTest(cfg: HubConfig): Result<String> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val resp = postJson("${cfg.baseUrl}/api/v1/android/speedtest-internet", cfg.token, "{}")
+                JSONObject(resp).optString("verdict", "Fibre speed test complete.")
             }
         }
 

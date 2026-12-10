@@ -44,13 +44,13 @@ fun TvDashboardApp(vm: HubViewModel, state: HubUiState) {
                 )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Button(
+                Button(shape = QcCorner, 
                     onClick = { vm.refreshAll() },
                     colors = ButtonDefaults.buttonColors(containerColor = QcCard)
                 ) { Text("Refresh", color = Color.White) }
-                Button(
+                Button(shape = QcCorner, 
                     onClick = { showSetup = !showSetup },
-                    colors = ButtonDefaults.buttonColors(containerColor = QcOrange)
+                    colors = ButtonDefaults.buttonColors(containerColor = QcOrange, contentColor = Color.White)
                 ) { Text(if (showSetup) "Hide Setup" else "Hub Setup") }
             }
         }
@@ -81,16 +81,16 @@ fun TvDashboardApp(vm: HubViewModel, state: HubUiState) {
                         visualTransformation = PasswordVisualTransformation(),
                         modifier = Modifier.weight(1f)
                     )
-                    Button(
+                    Button(shape = QcCorner, 
                         onClick = { vm.discoverHub() },
                         colors = ButtonDefaults.buttonColors(containerColor = QcCard)
                     ) { Text("Auto-Find", color = QcOrange) }
-                    Button(
+                    Button(shape = QcCorner, 
                         onClick = {
                             vm.updateConnection(host, "47910", token, state.config.deviceName)
                             showSetup = false
                         },
-                        colors = ButtonDefaults.buttonColors(containerColor = QcOrange)
+                        colors = ButtonDefaults.buttonColors(containerColor = QcOrange, contentColor = Color.White)
                     ) { Text("Connect") }
                 }
             }
@@ -104,32 +104,32 @@ fun TvDashboardApp(vm: HubViewModel, state: HubUiState) {
         }
 
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
-            Button(
+            Button(shape = QcCorner, 
                 onClick = { vm.runLanSpeedTest() },
                 enabled = !state.isTestingSpeed,
-                colors = ButtonDefaults.buttonColors(containerColor = QcOrange)
+                colors = ButtonDefaults.buttonColors(containerColor = QcOrange, contentColor = Color.White)
             ) { Text(if (state.isTestingSpeed) "Testing Speed..." else "Test TV Speed to Hub") }
 
-            Button(
+            Button(shape = QcCorner, 
                 onClick = { vm.registerAndHeartbeat() },
                 colors = ButtonDefaults.buttonColors(containerColor = QcCard)
             ) { Text("Register TV with Hub", color = Color.White) }
 
-            Button(
+            Button(shape = QcCorner, 
                 onClick = { vm.sendAction("homework_2h") },
                 colors = ButtonDefaults.buttonColors(containerColor = QcCard)
             ) { Text("Homework Mode (2h)", color = Color.White) }
 
-            Button(
+            Button(shape = QcCorner, 
                 onClick = { vm.sendAction("resume_social") },
                 colors = ButtonDefaults.buttonColors(containerColor = QcCard)
             ) { Text("Resume Social", color = Color.White) }
 
             if (state.updateAvailableVersion != null) {
-                Button(
+                Button(shape = QcCorner, 
                     onClick = { vm.downloadAndInstallUpdate() },
                     enabled = !state.isDownloadingUpdate,
-                    colors = ButtonDefaults.buttonColors(containerColor = QcOrange)
+                    colors = ButtonDefaults.buttonColors(containerColor = QcOrange, contentColor = Color.White)
                 ) { Text(if (state.isDownloadingUpdate) "Downloading..." else "Install v${state.updateAvailableVersion}") }
             }
         }

@@ -44,7 +44,21 @@ data class PairedDeviceItem(
     val dataUsedTodayGb: Double,
     val dataUsedMonthGb: Double,
     val dnsBlockedToday: Int,
-    val screenTimeBadge: String
+    val screenTimeBadge: String,
+    val role: String = "Agent",
+    val osVersion: String = "",
+    val cpuModel: String = "",
+    val ramSummary: String = "",
+    val motherboardModel: String = "",
+    val gpuModel: String = "",
+    val storageHealthSummary: String = "",
+    val systemUptimeLabel: String = "",
+    val freeDiskGb: Double = 0.0,
+    val totalDiskGb: Double = 0.0,
+    val ramPct: Double = 0.0,
+    val defenderOk: Boolean = true,
+    val firewallOk: Boolean = true,
+    val pendingUpdates: Int = 0
 )
 
 data class AccessRequestItem(
