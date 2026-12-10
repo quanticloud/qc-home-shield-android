@@ -42,7 +42,7 @@ data class HubUiState(
     val selectedBlockName: String = "Windows PCs",
     val lanSpeed: LanSpeedResult = LanSpeedResult(),
     val localSpecs: AndroidHardwareSpecs = AndroidHardwareSpecs(),
-    val currentAppVersion: String = "0.9.5",
+    val currentAppVersion: String = "0.9.6",
     val updateAvailableVersion: String? = null,
     val isDownloadingUpdate: Boolean = false,
     val isTestingInternetSpeed: Boolean = false,

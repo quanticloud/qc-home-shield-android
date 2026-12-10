@@ -11,8 +11,17 @@ android {
         applicationId = "com.quanticloud.homeshield"
         minSdk = 26
         targetSdk = 34
-        versionCode = 5
-        versionName = "0.9.5"
+        versionCode = 6
+        versionName = "0.9.6"
+    }
+
+    signingConfigs {
+        create("release") {
+            storeFile = file("qc-release.jks")
+            storePassword = "QuantiCloudHome2026"
+            keyAlias = "qchomeshield"
+            keyPassword = "QuantiCloudHome2026"
+        }
     }
 
     buildTypes {
@@ -22,7 +31,7 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName("release")
         }
         debug {
             applicationIdSuffix = ""
